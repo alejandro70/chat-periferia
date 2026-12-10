@@ -24,7 +24,7 @@ npm run build
 npm test
 ```
 
-La demo no necesita modelo ni clave y **elimina el contenido de `out/` antes de ejecutarse**. Los resultados incluyen formularios y paquetes en `out/<caso>/`; los fixtures no se modifican. Las sesiones y la procedencia de correcciones manuales viven solo en memoria.
+La demo no necesita modelo ni clave y **elimina el contenido de `out/` antes de ejecutarse**. Los resultados incluyen formularios y paquetes en `out/<caso>/`; los fixtures no se modifican. El formulario generado y su copia en el paquete conservan el nombre del adjunto correspondiente en `solicitud.json`. Se exige un único adjunto compatible con el formato y un nombre de archivo seguro; si falta o es ambiguo o inválido, se informa un error. Las sesiones y la procedencia de correcciones manuales viven solo en memoria.
 
 ## API
 

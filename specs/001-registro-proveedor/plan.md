@@ -1,15 +1,18 @@
 # Plan técnico: registro como proveedor
 
 **Identificador:** 001-registro-proveedor  
-**Estado:** aprobado por el usuario para iniciar la implementación  
+**Estado:** plan inicial aprobado; ajuste posterior de nombres pendiente de implementación
+
 **Entrada:** [especificación aprobada](./spec.md), constitución y contrato compartido.  
 **Etapa siguiente:** implementar las tareas de `tasks.md` en orden de dependencias.
 
 ## Contexto y alcance
 
-El directorio `reto-01/` contiene el PRD y los fixtures, pero todavía no contiene aplicación, manifiesto de dependencias ni pruebas. La solución se creará allí, sin modificar los fixtures. El alcance comprende Excel, PDF, chat, validación manual y paquete para firma; excluye procesamiento de portales, envío real o simulado, firma y evaluación de vencimientos.
+Al elaborar el plan inicial, `reto-01/` contenía el PRD y los fixtures, pero aún no la aplicación, el manifiesto de dependencias ni las pruebas. La solución se diseñó allí sin modificar los fixtures. El alcance comprende Excel, PDF, chat, validación manual y paquete para firma; excluye procesamiento de portales, envío real o simulado, firma y evaluación de vencimientos.
 
 Las decisiones de clarificación de la especificación prevalecen para este alcance frente a las secciones divergentes del PRD. En particular, los valores pendientes no se escriben; los soportes ausentes y las confirmaciones pendientes bloquean la firma, pero los campos faltantes por sí solos no la bloquean.
+
+**Ajuste posterior a la implementación inicial:** la aplicación y sus pruebas ya existen. FR-004, FR-005 y AC-002 exigen ahora que el nombre del formulario generado sea el indicado en `solicitud.json` → `adjuntos`, en lugar de `formulario.xlsx` o `formulario.pdf`. La implementación y la evidencia anteriores todavía no verifican este cambio; las tareas adicionales de `tasks.md` quedan pendientes.
 
 ## Arquitectura
 
@@ -37,7 +40,7 @@ La lógica de dominio no dependerá del servidor ni del SDK del proveedor. El ci
 | **PD-003** | Validar con `zod` solicitudes HTTP, fixtures, argumentos de herramientas y salidas estructuradas pertinentes. Las herramientas serializan el resultado discriminado `{ ok: true, data }` o `{ ok: false, error }`; sus límites capturan y clasifican errores, sin exponer trazas ni aparentar éxito. | FR-001, FR-012 a FR-014, NFR-003, NFR-005 |
 | **PD-004** | Mapear determinísticamente con el glosario y rutas del maestro; conservar estado, origen, candidato y motivo por campo. No pedir al LLM que fabrique puntuaciones ni valores. Un campo sin mapeo ni fuente es faltante; los casos identificados por BR-002 y BR-005 exigen confirmación. | FR-002, FR-003, FR-009, BR-001, BR-002, BR-005, BR-007 |
 | **PD-005** | Mantener por sesión y caso el mapeo, los candidatos y las correcciones manuales en memoria. Una decisión explícita de la analista resuelve el campo, regenera formulario y copia del paquete, y recalcula el checklist y el estado. La procedencia manual desaparece al cerrar la sesión; el valor puede permanecer en los artefactos. | FR-007 a FR-009, BR-001, BR-004, BR-005 |
-| **PD-006** | Generar XLSX desde el descriptor de hojas y celdas y PDF desde el descriptor ordenado; escribir únicamente valores resueltos, sin modificar los fixtures. Crear el paquete con copias locales, checklist y borrador sin datos bancarios. | FR-004, FR-005, FR-007, BR-003, NFR-008 |
+| **PD-006** | Generar XLSX desde el descriptor de hojas y celdas y PDF desde el descriptor ordenado; escribir únicamente valores resueltos, sin modificar los fixtures. Conservar exactamente el nombre del formulario correspondiente en `adjuntos` para el archivo generado y su copia en el paquete. Crear el paquete con copias locales, checklist y borrador sin datos bancarios. | FR-004, FR-005, FR-007, BR-003, NFR-008 |
 | **PD-007** | Usar un adaptador LLM propio y una implementación inicial de OpenAI, con modelo configurado por entorno; no acoplar SDK, herramientas ni servidor a un modelo concreto. El proveedor solo recibe los datos ficticios necesarios para el turno. Una implementación de prueba sustituible permite verificar el ciclo sin red. | FR-011, FR-018, NFR-005, NFR-009 |
 | **PD-008** | Mantener el historial completo en memoria para el chat, pero producir ambos JSONL con un esquema de auditoría por lista permitida, sin argumentos, valores, secretos ni cuerpos de error sensibles. El log por caso contiene exactamente las claves exigidas; su resumen describe operación y resultado sin datos. | FR-010, FR-015, FR-022, NFR-003 |
 | **PD-009** | Limitar iteraciones, tokens y tiempo del proveedor mediante configuración; controlar el presupuesto antes de cada llamada y contabilizar su uso. Como el enlace es público, añadir límites operativos del proceso para solicitudes, concurrencia y consumo global, además del límite por sesión. Al agotarlos se informa el motivo sin destruir la sesión. | FR-011, FR-012, FR-021, NFR-004, NFR-005 |
@@ -67,6 +70,13 @@ Se documentarán las dependencias, alternativas y justificaciones en `SOLUCION.m
 7. El agente informa los resultados respaldados por el estado y las herramientas. Los valores que aparecen en la respuesta se ensamblan desde datos verificados, no desde texto libre del modelo. La interfaz muestra llamadas, estado de espera y solicitudes de confirmación.
 
 El mapeo enviado a `proveedor_generar_formulario` se valida contra el estado autorizado del caso; no se confía en valores arbitrarios o confirmaciones construidas por el LLM. La demo suministra su propio contexto de ejecución y no confirma automáticamente los campos pendientes.
+
+### Ajuste de nombres de formularios
+
+- Conservar `adjuntos` al validar y cargar la solicitud. Para los casos suministrados, identificar el único adjunto correspondiente al formato del formulario y usar su nombre exacto, incluida la extensión y sus mayúsculas, bajo `out/<caso>/`. No cambiar la forma de `{ ruta, formato }` en FR-014.
+- Validar el nombre como nombre de archivo seguro y mantener la resolución confinada a los directorios permitidos. Ante un adjunto ausente, inválido o sin correspondencia con el formato, comunicar un error explícito sin inventar un nombre. Si hay varios candidatos al formulario y la solicitud no permite identificarlo inequívocamente, no elegir uno arbitrariamente; se requiere clarificación antes de definir otra regla de selección.
+- Usar el mismo nombre para copiar el formulario al paquete, crear la instantánea por sesión, listar y descargar archivos y regenerar tras confirmaciones o correcciones. Mantener el aislamiento de sesión, la serialización y el manejo de errores existentes.
+- Actualizar las pruebas y documentación afectadas sin modificar fixtures. La evidencia previa es histórica: debe volverse a verificar el comportamiento tras implementar este ajuste.
 
 ## Componentes y organización prevista
 
@@ -122,7 +132,7 @@ Se mantienen las cuatro herramientas y sus entradas y salidas definidas en FR-01
 | Evidencia prevista | Criterios |
 |---|---|
 | Pruebas de lectura y mapeo de los tres fixtures; sinónimos, fuente anidada, campos desconocidos y valores exactos. | AC-001, AC-003, AC-013 |
-| Abrir XLSX generados y verificar hoja, coordenadas y contenido; extraer texto del PDF y verificar etiquetas, orden y valores, con pendientes vacíos. Incluir la cuenta como cadena. | AC-002, AC-003 |
+| Comprobar que los tres nombres y las rutas devueltas coinciden exactamente con `adjuntos`; abrir XLSX y verificar hoja, coordenadas y contenido; extraer texto del PDF y verificar etiquetas, orden y valores, con pendientes vacíos. Incluir la cuenta como cadena. | AC-002, AC-003 |
 | Verificar copias y checklist con soporte ausente, soporte con fecha pasada ignorada y faltante que no bloquea; confirmar ausencia de datos bancarios en el borrador. | AC-004 |
 | Solicitar el caso de portal y comprobar que no se genera salida ni se accede al portal. | AC-005 |
 | Flujo de sesión: candidato pendiente bloquea; confirmación y corrección manual actualizan formulario y paquete, sin cambiar maestro; corrección de faltante; procedencia solo en memoria. | AC-006 |
@@ -131,6 +141,7 @@ Se mantienen las cuatro herramientas y sus entradas y salidas definidas en FR-01
 | Ejecutar dos veces la demo sin clave en directorio de prueba; comparar resultados y contenidos de artefactos, controlar timestamps, comprobar integridad de fixtures y continuación tras fallo. | AC-010 |
 | Medir en entorno limpio el arranque con un comando y verificar Node 20+, frontend, API, documentación, exclusiones de entrega y disponibilidad del enlace durante defensa, o registrar fallback local. | AC-011 |
 | Casos inexistentes, plantillas ausentes/corruptas, datos inválidos y rutas de escape: errores claros sin trazas; no generar formulario ni paquete para plantilla inválida. | AC-012 |
+| Comprobar copia idéntica en paquete, listado y descarga por sesión, y regeneración con el mismo nombre; verificar adjuntos ausentes, incompatibles o inseguros y ausencia de escrituras fuera de `out/`. | AC-002, AC-004, AC-006, AC-012 |
 
 Además, se ejecutarán compilación TypeScript y pruebas automatizadas; la integración real con el proveedor y la URL pública se verificarán cuando existan credenciales y despliegue. Los resultados no comprobados se marcarán como tales, no como aprobados.
 
@@ -144,6 +155,8 @@ Además, se ejecutarán compilación TypeScript y pruebas automatizadas; la inte
 6. Ejecutar convergencia contra la especificación y corregir discrepancias mediante el flujo de remediación correspondiente.
 
 Esta secuencia no sustituye la fase de tareas: `tasks.md` deberá descomponerla, definir dependencias reales y vincular cada FR, BR y NFR relevante a tareas y cada AC a evidencia.
+
+Para el ajuste posterior de FR-004 y FR-005, ejecutar las tareas adicionales de `tasks.md`: propagar el nombre validado, actualizar las pruebas de integración y regresión, y revisar la documentación y la evidencia de verificación.
 
 ## Trazabilidad de decisiones y validación
 

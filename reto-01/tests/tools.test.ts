@@ -28,6 +28,8 @@ test('herramientas rechazan mapeos manipulados y registran errores sin datos', a
     assert.ok(fields);
     const mapped = JSON.parse(await mapear_campos.execute({ caso: name, campos: fields }, ctx)) as Response;
     assert.equal(mapped.ok, true);
+    const generated = JSON.parse(await generar_formulario.execute({ caso: name, mapeo: mapped.data }, ctx)) as Response;
+    assert.deepEqual(generated.data, { ruta: `out/${name}/Formato_Proveedores_v3.xlsx`, formato: 'xlsx' });
     const tampered = JSON.parse(JSON.stringify(mapped.data)) as { llenos: { valor?: unknown }[] };
     assert.ok(tampered.llenos[0]);
     tampered.llenos[0].valor = 'valor inventado';
@@ -69,6 +71,7 @@ test('las descargas de una sesión conservan su propio paquete', async () => {
   try {
     await cp(path.resolve('fixtures'), path.join(root, 'fixtures'), { recursive: true });
     const name = 'ec-corp-andina';
+    const formName = 'Formulario_Calificacion_2026.pdf';
     const contexts: Context[] = ['a', 'b'].map(sessionId => ({ directory: root, sessionId, cases: new Map() }));
     for (const ctx of contexts) {
       assert.equal((JSON.parse(await leer_solicitud.execute({ caso: name }, ctx)) as Response).ok, true);
@@ -80,11 +83,11 @@ test('las descargas de una sesión conservan su propio paquete', async () => {
     const first = contexts[0];
     const second = contexts[1];
     assert.ok(first && second);
-    const before = second.cases.get(name)?.packageFiles?.get('formulario.pdf');
+    const before = second.cases.get(name)?.packageFiles?.get(formName);
     assert.ok(before);
     await resolveField(first, name, '1', { confirm: true });
-    const firstFile = first.cases.get(name)?.packageFiles?.get('formulario.pdf');
-    const secondFile = second.cases.get(name)?.packageFiles?.get('formulario.pdf');
+    const firstFile = first.cases.get(name)?.packageFiles?.get(formName);
+    const secondFile = second.cases.get(name)?.packageFiles?.get(formName);
     assert.ok(firstFile && secondFile);
     assert.deepEqual(secondFile, before);
     assert.notDeepEqual(firstFile, secondFile);

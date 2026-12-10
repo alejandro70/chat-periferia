@@ -10,8 +10,8 @@ const supportSchema = z.array(z.object({
   tipo: z.string().min(1), archivo: z.string().min(1),
 }));
 
-async function writeAtomic(file: string, data: Uint8Array | string): Promise<void> {
-  const tmp = `${file}.tmp`;
+async function writeAtomic(root: string, file: string, data: Uint8Array | string): Promise<void> {
+  const tmp = await safePath(root, `${file}.tmp`);
   await writeFile(tmp, data);
   await rename(tmp, file);
 }
@@ -35,9 +35,9 @@ export async function generateForm(root: string, name: string, data: Case, field
       sheet.getCell(field.celda_valor).value = values[index] ?? '';
     }
     const bytes = await workbook.xlsx.writeBuffer();
-    const file = await safePath(root, 'out', name, 'formulario.xlsx');
-    await writeAtomic(file, new Uint8Array(bytes));
-    return { ruta: `out/${name}/formulario.xlsx`, formato: 'xlsx' };
+    const file = await safePath(root, 'out', name, data.nombreFormulario);
+    await writeAtomic(root, file, new Uint8Array(bytes));
+    return { ruta: `out/${name}/${data.nombreFormulario}`, formato: 'xlsx' };
   }
   if (data.solicitud.formato !== 'pdf') throw new InputError('Formato fuera de alcance.');
   const pdf = await PDFDocument.create();
@@ -65,9 +65,9 @@ export async function generateForm(root: string, name: string, data: Case, field
       y -= 18;
     }
   }
-  const file = await safePath(root, 'out', name, 'formulario.pdf');
-  await writeAtomic(file, await pdf.save());
-  return { ruta: `out/${name}/formulario.pdf`, formato: 'pdf' };
+  const file = await safePath(root, 'out', name, data.nombreFormulario);
+  await writeAtomic(root, file, await pdf.save());
+  return { ruta: `out/${name}/${data.nombreFormulario}`, formato: 'pdf' };
 }
 
 export async function buildPackage(root: string, name: string, data: Case, fields: MappingField[]): Promise<{
@@ -87,6 +87,9 @@ export async function buildPackage(root: string, name: string, data: Case, field
       ausentes.push(type);
       continue;
     }
+    if (support.archivo.toLowerCase() === data.nombreFormulario.toLowerCase()) {
+      throw new InputError('El nombre del formulario coincide con un soporte.');
+    }
     const source = await safePath(root, 'fixtures', 'reto-01', 'repositorio', 'soportes', support.archivo);
     const destination = await safePath(root, 'out', name, 'paquete', support.archivo);
     try {
@@ -105,14 +108,13 @@ export async function buildPackage(root: string, name: string, data: Case, field
   const faltantes = fields.filter(f => f.estado === 'faltante').map(f => f.etiqueta);
   const pendientes = fields.filter(f => f.estado === 'requiere_confirmacion').map(f => f.etiqueta);
   const listo_para_firma = ausentes.length === 0 && pendientes.length === 0;
-  const ext = data.solicitud.formato === 'xlsx' ? 'xlsx' : 'pdf';
-  const form = await safePath(root, 'out', name, `formulario.${ext}`);
-  const packageForm = await safePath(root, 'out', name, 'paquete', `formulario.${ext}`);
+  const form = await safePath(root, 'out', name, data.nombreFormulario);
+  const packageForm = await safePath(root, 'out', name, 'paquete', data.nombreFormulario);
   await copyFile(form, packageForm);
   const checklist = { presentes, ausentes, faltantes, pendientes };
   const text = Object.entries(checklist).map(([key, values]) => `## ${key}\n${values.length ? values.map(v => `- ${v}`).join('\n') : '- Ninguno'}`).join('\n\n');
-  await writeAtomic(await safePath(root, 'out', name, 'paquete', 'checklist.md'), `# Checklist\n\n${text}\n\nListo para firma: ${listo_para_firma ? 'sí' : 'no'}\n`);
-  await writeAtomic(await safePath(root, 'out', name, 'paquete', 'borrador-correo.md'),
+  await writeAtomic(root, await safePath(root, 'out', name, 'paquete', 'checklist.md'), `# Checklist\n\n${text}\n\nListo para firma: ${listo_para_firma ? 'sí' : 'no'}\n`);
+  await writeAtomic(root, await safePath(root, 'out', name, 'paquete', 'borrador-correo.md'),
     `# Borrador de correo\n\nEstimados ${data.solicitud.cliente}:\n\nAdjuntamos el formulario y los soportes disponibles para su revisión.\n\nCordialmente.\n`);
   return { ruta: `out/${name}/paquete`, listo_para_firma, checklist };
 }
@@ -120,8 +122,7 @@ export async function buildPackage(root: string, name: string, data: Case, field
 export async function snapshotPackage(root: string, name: string, data: Case, present: string[]): Promise<Map<string, Buffer>> {
   const index = supportSchema.safeParse(await readJson(root, 'fixtures', 'reto-01', 'repositorio', 'soportes', 'index.json'));
   if (!index.success) throw new InputError('Índice de soportes inválido.');
-  const ext = data.solicitud.formato === 'xlsx' ? 'xlsx' : 'pdf';
-  const files = [`formulario.${ext}`, 'checklist.md', 'borrador-correo.md',
+  const files = [data.nombreFormulario, 'checklist.md', 'borrador-correo.md',
     ...index.data.filter(item => present.includes(item.tipo)).map(item => item.archivo)];
   const result = new Map<string, Buffer>();
   for (const file of files) {

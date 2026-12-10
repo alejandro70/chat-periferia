@@ -8,6 +8,8 @@
 
 Las rutas de destino son relativas a `reto-01/`. Cada tarea incluye sus dependencias directas; las dependencias transitivas no se repiten. No modificar fixtures ni implementar portal, firma, envío o validación de vencimientos. No crear migraciones ni base de datos. El módulo reutilizable es opcional y no forma parte de estas tareas.
 
+**Ajuste de nombres de formularios:** T001 a T020 y su evidencia conservan el registro histórico anterior al cambio de FR-004 y FR-005. La implementación y verificación del ajuste se registran en T021 a T023 y en la evidencia específica posterior.
+
 ## Preparación y dominio
 
 - [x] **T001 — Preparar proyecto y herramientas**
@@ -51,7 +53,7 @@ Las rutas de destino son relativas a `reto-01/`. Cada tarea incluye sus dependen
   - **Destino:** `src/infrastructure/` de documentos.
   - **Referencias:** FR-004, FR-005, BR-003, BR-005, NFR-008; PD-006.
   - **Dependencias:** T005.
-  - **Resultado:** generar `out/<caso>/formulario.xlsx` según hoja y celdas, o `formulario.pdf` según orden de etiquetas; escribir solo valores resueltos, dejar pendientes y faltantes vacíos y soportar caracteres de los fixtures.
+  - **Resultado histórico:** generar `out/<caso>/formulario.xlsx` según hoja y celdas, o `formulario.pdf` según orden de etiquetas; escribir solo valores resueltos, dejar pendientes y faltantes vacíos y soportar caracteres de los fixtures. El cambio posterior de nombres se aborda en T021.
   - **Validación:** abrir los XLSX de CO y HN y verificar hoja, coordenadas y contenido; extraer texto del PDF de EC y verificar orden y valores, incluidos vacíos. Confirmar que no se agregan datos bancarios no solicitados. **AC-002, AC-003.**
 
 - [x] **T007 — Construir paquete y estado para firma**
@@ -156,43 +158,66 @@ Las rutas de destino son relativas a `reto-01/`. Cada tarea incluye sus dependen
   - **Resultado:** comprobación de tipos, pruebas y demo; medir desde un entorno limpio el comando documentado que levanta frontend y backend en menos de dos minutos, con variables documentadas. Preparar entrega sin `node_modules/`, `out/` ni `.env`, y registrar resultados y limitaciones para convergencia.
   - **Validación:** asociar evidencia real a **AC-001 a AC-013**, anotar errores o verificaciones pendientes sin marcarlas como aprobadas y comprobar que la entrega preserva los fixtures. Dejar la auditoría de convergencia para la etapa correspondiente.
 
+## Ajuste posterior: nombres definidos en adjuntos
+
+- [x] **T021 — Propagar el nombre del formulario desde la solicitud**
+  - **Destino:** `src/domain/cases.ts`, `src/infrastructure/documents.ts` y puntos de integración afectados.
+  - **Referencias:** FR-004, FR-005, FR-007, FR-009, FR-012, FR-014, NFR-003, NFR-008; PD-006.
+  - **Dependencias:** T010.
+  - **Resultado:** conservar y validar `adjuntos` en la solicitud; identificar el formulario correspondiente al formato y generar bajo `out/<caso>/` con su nombre exacto. Propagarlo a la ruta de la herramienta, copia del paquete e instantánea por sesión, incluidos listado, descarga y regeneración por decisión manual. Mantener el contrato de herramientas, el aislamiento de sesiones y los fixtures intactos. Rechazar nombres inseguros o sin correspondencia sin usar nombres fijos ni escribir fuera de las áreas permitidas; no seleccionar arbitrariamente entre candidatos ambiguos.
+  - **Validación:** comprobar con cada fixture la ruta generada y la copia en el paquete; validar explícitamente errores de adjuntos ausentes, incompatibles o inseguros, y preservar el resultado previo de llenado. Si aparece una selección ambigua que requiera una regla de negocio, resolverla mediante clarificación antes de continuar. **AC-002, AC-004, AC-006, AC-012.**
+
+- [x] **T022 — Verificar nombres y regresiones del flujo**
+  - **Destino:** `tests/documents.test.ts`, `tests/tools.test.ts`, `tests/api.test.ts` y pruebas de demo o seguridad afectadas.
+  - **Referencias:** FR-004, FR-005, FR-007, FR-009, FR-012, FR-014, NFR-003, NFR-006, NFR-008; PD-006.
+  - **Dependencias:** T021.
+  - **Resultado:** actualizar las expectativas de nombres fijos y añadir pruebas focalizadas del origen en `adjuntos`, ruta retornada, copia idéntica del paquete, instantánea y descarga por sesión, y regeneración con el mismo nombre. Cubrir los tres nombres de AC-002, un cambio de nombre en un fixture aislado, entradas inválidas o inseguras y ausencia de escrituras fuera de `out/`; conservar pruebas de contenido, decisiones y aislamiento.
+  - **Validación:** ejecutar las pruebas afectadas y las comprobaciones de tipos y compilación; verificar la demo y su repetibilidad sin credenciales. Registrar resultados y limitaciones reales, sin reutilizar como prueba del ajuste la evidencia anterior. **AC-002, AC-004, AC-006, AC-008, AC-010, AC-012.**
+
+- [x] **T023 — Actualizar documentación y evidencia del ajuste**
+  - **Destino:** `README.md`, `SOLUCION.md` y evidencia de este archivo cuando corresponda.
+  - **Referencias:** FR-004, FR-005, FR-019, NFR-007, NFR-008; PD-006.
+  - **Dependencias:** T022.
+  - **Resultado:** corregir ejemplos o descripciones afectados por los nombres fijos y registrar la evidencia efectiva de T021 y T022; distinguirla de la evidencia histórica y dejar explícitas las limitaciones sin declarar conformidad no verificada.
+  - **Validación:** cotejar documentación y evidencia con FR-004, FR-005 y AC-002, y comprobar que los ejemplos y rutas reflejan los nombres de los fixtures. **AC-002, AC-011.**
+
 ## Matriz de trazabilidad
 
 | Requisito | Tareas |
 |---|---|
 | FR-001, FR-002, FR-003 | T004, T005, T014, T017 |
-| FR-004, FR-005 | T006, T017 |
+| FR-004, FR-005 | T006, T017, T021, T022, T023 |
 | FR-006, FR-020 | T004, T017, T018 |
-| FR-007, FR-008 | T007, T008, T017 |
-| FR-009 | T008, T016, T017 |
-| FR-010, FR-011, FR-012 | T002, T004, T008, T013 a T017 |
-| FR-013, FR-014, FR-015 | T009, T010, T014, T017 |
+| FR-007, FR-008 | T007, T008, T017, T021, T022 |
+| FR-009 | T008, T016, T017, T021, T022 |
+| FR-010, FR-011, FR-012 | T002, T004, T008, T013 a T017, T021, T022 |
+| FR-013, FR-014, FR-015 | T009, T010, T014, T017, T021, T022 |
 | FR-016 | T011, T017 |
 | FR-017, FR-018 | T010, T012 a T015, T018 |
-| FR-019, FR-021 | T018 a T020 |
+| FR-019, FR-021 | T018 a T020, T023 |
 | FR-022 | T009, T015 a T017 |
 | BR-001, BR-002, BR-005, BR-007 | T005, T008, T014, T017 |
 | BR-003, BR-004 | T006, T007, T017 |
 | BR-006 | T008, T012, T014, T017 |
-| NFR-001, NFR-002, NFR-007 | T001, T016, T018, T020 |
-| NFR-003, NFR-005 | T002, T003, T009, T010, T013 a T017, T019 |
+| NFR-001, NFR-002, NFR-007 | T001, T016, T018, T020, T023 |
+| NFR-003, NFR-005 | T002, T003, T009, T010, T013 a T017, T019, T021, T022 |
 | NFR-004 | T002, T014, T015, T017, T019 |
-| NFR-006, NFR-008 | T003, T006, T011, T017 |
+| NFR-006, NFR-008 | T003, T006, T011, T017, T021 a T023 |
 | NFR-009 | T003, T012, T013, T017 |
 
 | Criterio | Evidencia prevista |
 |---|---|
 | AC-001, AC-003 | T005, T006, T017 |
-| AC-002 | T006, T017 |
-| AC-004 | T007, T017 |
+| AC-002 | T006, T017, T021 a T023 |
+| AC-004 | T007, T017, T021, T022 |
 | AC-005 | T004, T017 |
-| AC-006 | T007, T008, T016, T017 |
+| AC-006 | T007, T008, T016, T017, T021, T022 |
 | AC-007 | T013 a T017 |
-| AC-008 | T010, T014, T015, T017 |
+| AC-008 | T010, T014, T015, T017, T022 |
 | AC-009 | T009, T010, T015 a T017 |
-| AC-010 | T011, T017 |
-| AC-011 | T018 a T020 |
-| AC-012 | T004, T017 |
+| AC-010 | T011, T017, T022 |
+| AC-011 | T018 a T020, T023 |
+| AC-012 | T004, T017, T021, T022 |
 | AC-013 | T005, T013, T015 a T017 |
 
 Las tareas T017 y T020 reúnen evidencia transversal; su existencia no sustituye las pruebas focalizadas descritas en cada tarea. Los estados de requisitos y convergencia se determinan tras la ejecución y auditoría, no al crear este archivo.
@@ -210,6 +235,7 @@ Las tareas T017 y T020 reúnen evidencia transversal; su existencia no sustituye
 
 ## Evidencia de verificación final
 
+- La evidencia siguiente corresponde a la especificación anterior al ajuste de nombres; no verifica los nuevos nombres de FR-004, FR-005 y AC-002. La evidencia actualizada figura en la sección posterior.
 - En una copia aislada, Node 24.15.0: `npm ci && npm run dev` respondió a salud antes de 72 segundos desde el inicio, con variables de arranque ficticias; la conexión real se comprobó por separado. La instalación reportó cero vulnerabilidades.
 - En esa copia, `npm run build`, las 21 pruebas y `npm run demo` finalizaron correctamente. La ejecución previa también verificó tipos y pruebas con Node 20.20.2.
 - Se preparó un ZIP de entrega sin `node_modules/`, `out/` ni `.env`; incluye `.env.example`. Los 21 archivos de fixtures de la copia coincidieron por hash con los originales.
@@ -230,3 +256,9 @@ Las tareas T017 y T020 reúnen evidencia transversal; su existencia no sustituye
 | AC-011 | Arranque aislado, documentación y ZIP comprobados; no hay URL pública. |
 | AC-012 | `cases.test.ts`, `tools.test.ts` y `security.test.ts`: caso inexistente, plantilla inválida o ausente y restricciones de rutas. |
 | AC-013 | `cases.test.ts` y `api.test.ts`: cuenta completa en mapeo e historial; fuentes locales. |
+
+## Evidencia del ajuste de nombres
+
+- Con Node 22.15.0 en Windows, `npm run build` y `npm test` finalizaron correctamente: 22 pruebas aprobadas. Las pruebas de demo ejecutaron dos veces los casos sin credenciales en un directorio aislado, compararon resultados y preservaron los fixtures.
+- `documents.test.ts` comprueba los tres nombres exactos y sus rutas, el contenido de formularios, las copias del paquete, la regeneración, un nombre modificado en una copia de fixture, entradas inválidas y una colisión con soporte. `tools.test.ts` comprueba la ruta devuelta y el aislamiento de instantáneas; `api.test.ts` verifica listado, descarga y actualización tras confirmación.
+- `npm ci` restauró las dependencias del archivo de bloqueo y reportó 7 vulnerabilidades: 5 moderadas y 2 altas. No se modificaron las dependencias ni se verificó un proveedor real en esta ejecución.

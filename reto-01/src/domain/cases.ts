@@ -3,6 +3,7 @@ import { caseName, InputError, readJson } from '../infrastructure/files.js';
 
 const requestSchema = z.object({
   id: z.string(), pais: z.string(), cliente: z.string(), formato: z.enum(['xlsx', 'pdf', 'portal']),
+  adjuntos: z.array(z.string()),
 });
 const cellSchema = z.object({
   hoja: z.string().min(1), celda_etiqueta: z.string().regex(/^[A-Z]+[1-9]\d*$/),
@@ -14,7 +15,7 @@ const glossarySchema = z.record(z.string(), z.string());
 export type Request = z.infer<typeof requestSchema>;
 export type Cell = z.infer<typeof cellSchema>;
 export type TemplateField = { id: string; etiqueta: string; hoja?: string; celda_etiqueta?: string; celda_valor?: string };
-export type Case = { solicitud: Request; campos: TemplateField[]; soportes: string[] };
+export type Case = { solicitud: Request; nombreFormulario: string; campos: TemplateField[]; soportes: string[] };
 export type MappingField = {
   id: string;
   etiqueta: string;
@@ -36,6 +37,13 @@ export async function readCase(root: string, name: string): Promise<Case> {
   const dir = ['fixtures', 'reto-01', 'casos', name];
   const solicitud = parse(requestSchema, await readJson(root, ...dir, 'solicitud.json'), 'Solicitud inválida.');
   if (solicitud.formato === 'portal') throw new InputError('Formato portal fuera de alcance.');
+  const candidates = solicitud.adjuntos.filter(file => file.toLowerCase().endsWith(`.${solicitud.formato}`));
+  if (candidates.length !== 1) throw new InputError('La solicitud debe identificar un único adjunto de formulario del formato indicado.');
+  const nombreFormulario = candidates[0];
+  if (!nombreFormulario || /[<>:"/\\|?*\x00-\x1f]/.test(nombreFormulario) ||
+      /[. ]$/.test(nombreFormulario) || /^(con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\.|$)/i.test(nombreFormulario)) {
+    throw new InputError('Nombre de adjunto de formulario inválido.');
+  }
   const templateName = solicitud.formato === 'xlsx' ? 'plantilla-celdas.json' : 'plantilla-campos.json';
   let campos: TemplateField[];
   try {
@@ -50,7 +58,7 @@ export async function readCase(root: string, name: string): Promise<Case> {
     throw error;
   }
   const soportes = parse(z.array(z.string()), await readJson(root, ...dir, 'soportes-exigidos.json'), 'Lista de soportes inválida.');
-  return { solicitud, campos, soportes };
+  return { solicitud, nombreFormulario, campos, soportes };
 }
 
 function nestedValue(value: unknown, route: string): unknown {

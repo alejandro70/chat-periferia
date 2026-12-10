@@ -64,10 +64,13 @@ test('API procesa caso, conserva datos en chat y protege auditoría', async () =
       assert.match(body.reply, /03100012345/);
       assert.match(body.reply, /Listo para firma: no/);
       const base = `${url}/api/sessions/${body.sessionId}/cases/ec-corp-andina/files`;
+      const formName = 'Formulario_Calificacion_2026.pdf';
       const listing = await (await fetch(base)).json() as { files: string[] };
-      assert.ok(listing.files.includes('formulario.pdf'));
+      assert.ok(listing.files.includes(formName));
       assert.ok(listing.files.includes('rut-2026.txt'));
-      assert.equal((await fetch(`${base}/formulario.pdf`)).status, 200);
+      const download = await fetch(`${base}/${formName}`);
+      assert.equal(download.status, 200);
+      const before = Buffer.from(await download.arrayBuffer());
       assert.equal((await fetch(`${base}/log.jsonl`)).status, 404);
       const confirm = await fetch(`${url}/api/chat`, {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -75,6 +78,9 @@ test('API procesa caso, conserva datos en chat y protege auditoría', async () =
       });
 
       assert.equal(confirm.status, 200);
+      const updated = await fetch(`${base}/${formName}`);
+      assert.equal(updated.status, 200);
+      assert.notDeepEqual(Buffer.from(await updated.arrayBuffer()), before);
       const history = await (await fetch(`${url}/api/sessions/${body.sessionId}`)).text();
       assert.ok(history.includes('03100012345'));
       for (const file of ['out/log.jsonl', 'out/ec-corp-andina/log.jsonl']) {

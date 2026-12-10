@@ -8,6 +8,8 @@ La analista administrativa necesita preparar registros como proveedor sin retran
 
 HTML/JavaScript → API Node/TypeScript → ciclo del agente → adaptador del modelo y herramientas → maestro y fixtures locales → `out/`. El comportamiento está en `agent/prompt.md`, el conocimiento en `src/knowledge/` y la ejecución en `src/tools/`, `src/domain/` e `src/infrastructure/`.
 
+El nombre del formulario procede del único adjunto correspondiente al formato en `solicitud.json` y se conserva en `out/<caso>/`, el paquete y las descargas de la sesión. Se rechazan nombres inseguros y solicitudes sin un candidato único.
+
 ## Ciclo y confirmación
 
 El adaptador del modelo propone llamadas a herramientas. Los argumentos se validan y el estado del caso es la fuente de las respuestas; las confirmaciones y correcciones se reciben por acciones explícitas del chat, no del modelo. Hay límites configurables de iteraciones, tokens de sesión y globales, concurrencia, solicitudes y timeout. Los límites y sesiones se mantienen en memoria y se reinician con el proceso.
