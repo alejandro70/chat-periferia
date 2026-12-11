@@ -3,7 +3,18 @@ const status = document.querySelector('#status');
 const decisions = document.querySelector('#decisions');
 const form = document.querySelector('#chat');
 const input = document.querySelector('#message');
+const help = document.querySelector('#help');
+const cases = document.querySelector('#cases');
+const spinner = document.querySelector('#spinner');
 let sessionId;
+let busy = false;
+
+function setBusy(value) {
+  busy = value;
+  spinner.hidden = !value;
+  status.textContent = value ? 'Pensando...' : '';
+  for (const button of document.querySelectorAll('button')) button.disabled = value;
+}
 
 function show(role, content) {
   const element = document.createElement('div');
@@ -14,8 +25,8 @@ function show(role, content) {
 }
 
 async function post(message, decision) {
-  status.textContent = 'Pensando...';
-  for (const button of document.querySelectorAll('button')) button.disabled = true;
+  if (busy) return;
+  setBusy(true);
   try {
     const response = await fetch('/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -36,8 +47,7 @@ async function post(message, decision) {
   } catch (error) {
     show('Error', error instanceof Error ? error.message : 'Error inesperado.');
   } finally {
-    status.textContent = '';
-    for (const button of document.querySelectorAll('button')) button.disabled = false;
+    setBusy(false);
   }
 }
 
@@ -74,6 +84,7 @@ async function refreshDecisions() {
         const confirm = document.createElement('button');
         confirm.type = 'button';
         confirm.textContent = 'Confirmar candidato';
+        confirm.disabled = busy;
         confirm.addEventListener('click', () => post(`Confirmo ${field.etiqueta}.`, { caso: item.caso, id: field.id, confirm: true }));
         box.append(confirm);
       }
@@ -83,7 +94,9 @@ async function refreshDecisions() {
       const correct = document.createElement('button');
       correct.type = 'button';
       correct.textContent = 'Guardar corrección';
+      correct.disabled = busy;
       correct.addEventListener('click', () => {
+        if (busy) return;
         if (!value.value.trim()) { status.textContent = 'Ingrese un valor para la corrección.'; return; }
         post(`Corrijo ${field.etiqueta}.`, { caso: item.caso, id: field.id, value: value.value });
       });
@@ -93,8 +106,27 @@ async function refreshDecisions() {
   }
 }
 
+help.addEventListener('click', () => {
+  if (busy) return;
+  cases.hidden = !cases.hidden;
+  help.setAttribute('aria-expanded', String(!cases.hidden));
+});
+
+for (const button of cases.querySelectorAll('button[data-case]')) {
+  button.addEventListener('click', () => {
+    if (busy) return;
+    cases.hidden = true;
+    help.setAttribute('aria-expanded', 'false');
+    sessionId = undefined;
+    history.replaceChildren();
+    decisions.replaceChildren();
+    post(`Procesa el caso ${button.dataset.case}.`);
+  });
+}
+
 form.addEventListener('submit', event => {
   event.preventDefault();
+  if (busy) return;
   const message = input.value.trim();
   if (!message) return;
   input.value = '';

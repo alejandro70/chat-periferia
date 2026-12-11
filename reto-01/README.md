@@ -14,6 +14,8 @@ npm run dev
 
 Abra `http://localhost:3000`. Las demás variables están en `.env.example`; se leen del entorno, no automáticamente desde un archivo `.env`. No incluya claves en el repositorio ni las escriba en el chat.
 
+Use **Ayuda: casos disponibles** para seleccionar uno de los tres casos Excel/PDF e iniciar una sesión nueva. Al seleccionarlo se limpian el historial y los resultados visibles anteriores, también si la nueva solicitud falla. La espera se indica mientras se procesa cualquier mensaje o decisión; no se puede seleccionar otro caso hasta que termine. Las sesiones anteriores permanecen en memoria y la generación normal puede actualizar archivos de salida del mismo caso.
+
 Para instalar y arrancar en una sola instrucción, después de configurar las variables: `npm ci && npm run dev`.
 
 ## Demo y pruebas

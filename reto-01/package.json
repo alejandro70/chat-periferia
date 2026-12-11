@@ -10,7 +10,7 @@
     "dev": "tsx src/server.ts",
     "demo": "tsx demo.ts",
     "build": "tsc --noEmit",
-    "test": "node --import tsx --test tests/adapter.test.ts tests/agent.test.ts tests/api.test.ts tests/cases.test.ts tests/demo.test.ts tests/documents.test.ts tests/security.test.ts tests/tools.test.ts"
+    "test": "node --import tsx --test tests/adapter.test.ts tests/agent.test.ts tests/api.test.ts tests/cases.test.ts tests/demo.test.ts tests/documents.test.ts tests/security.test.ts tests/tools.test.ts tests/web.test.ts"
   },
   "dependencies": {
     "exceljs": "^4.4.0",

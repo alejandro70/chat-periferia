@@ -10,8 +10,15 @@
   <main>
     <h1>Registro como proveedor</h1>
     <p>Prepare formularios y soportes para revisión humana. No se realizan envíos.</p>
+    <button id="help" type="button" aria-expanded="false" aria-controls="cases">Ayuda: casos disponibles</button>
+    <section id="cases" aria-label="Casos disponibles" hidden>
+      <p>Seleccione un caso para iniciar una sesión nueva:</p>
+      <button type="button" data-case="co-industrias-delta">co-industrias-delta</button>
+      <button type="button" data-case="hn-agroexport-sula">hn-agroexport-sula</button>
+      <button type="button" data-case="ec-corp-andina">ec-corp-andina</button>
+    </section>
     <section id="history" aria-live="polite" aria-label="Historial de conversación"></section>
-    <p id="status" role="status"></p>
+    <p role="status"><span id="spinner" class="spinner" aria-hidden="true" hidden></span><span id="status"></span></p>
     <section id="decisions" aria-label="Campos por validar"></section>
     <form id="chat">
       <label for="message">Mensaje</label>

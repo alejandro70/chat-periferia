@@ -7,4 +7,8 @@ main { max-width: 860px; margin: 2rem auto; padding: 1.5rem; background: white; 
 textarea, input { box-sizing: border-box; display: block; width: 100%; padding: .5rem; margin: .4rem 0; }
 button { padding: .55rem .9rem; margin: .2rem .3rem .2rem 0; cursor: pointer; }
 button:disabled { cursor: wait; }
+.spinner { display: inline-block; width: 1em; height: 1em; margin-right: .5em; border: 2px solid #ccd4df; border-top-color: #1c2836; border-radius: 50%; vertical-align: middle; animation: spin .8s linear infinite; }
+.spinner[hidden] { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }
 @media (max-width: 600px) { main { margin: 0; border-radius: 0; } }
